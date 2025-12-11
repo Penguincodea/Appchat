@@ -1,14 +1,33 @@
-import { format, isToday, isYesterday, isThisWeek } from "date-fns";
-import { v4 as uuidv4 } from "uuid";
-import { useSocket } from "@/hooks/use-socket";
-import type { ChatType } from "@/types/chat.type";
+import {
+  format,
+  isThisWeek,
+  isToday,
+  isYesterday,
+} from 'date-fns';
+import { v4 as uuidv4 } from 'uuid';
 
+import { useSocket } from '@/hooks/use-socket';
+import type { ChatType } from '@/types/chat.type';
+
+// ---------------------
+// UUID GENERATOR
+// ---------------------
+export function generateUUID(): string {
+  return uuidv4();
+}
+
+// ---------------------
+// CHECK USER ONLINE
+// ---------------------
 export const isUserOnline = (userId?: string) => {
   if (!userId) return false;
   const { onlineUsers } = useSocket.getState();
   return onlineUsers.includes(userId);
 };
 
+// ---------------------
+// GET OTHER USER OR GROUP INFO
+// ---------------------
 export const getOtherUserAndGroup = (
   chat: ChatType,
   currentUserId: string | null
@@ -21,6 +40,9 @@ export const getOtherUserAndGroup = (
       subheading: `${chat.participants.length} members`,
       avatar: "",
       isGroup,
+      isOnline: false,
+      isAI: false,
+      otherUserId: null,
     };
   }
 
@@ -34,9 +56,13 @@ export const getOtherUserAndGroup = (
     isGroup: false,
     isOnline,
     isAI: other?.isAI || false,
+    otherUserId: other?._id || null,
   };
 };
 
+// ---------------------
+// FORMAT CHAT TIME (FIX IMPORT ERROR)
+// ---------------------
 export const formatChatTime = (date: string | Date) => {
   if (!date) return "";
   const newDate = new Date(date);
@@ -45,9 +71,6 @@ export const formatChatTime = (date: string | Date) => {
   if (isToday(newDate)) return format(newDate, "h:mm a");
   if (isYesterday(newDate)) return "Yesterday";
   if (isThisWeek(newDate)) return format(newDate, "EEEE");
+
   return format(newDate, "M/d");
 };
-
-export function generateUUID(): string {
-  return uuidv4();
-}

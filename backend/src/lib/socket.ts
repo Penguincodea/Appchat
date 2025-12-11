@@ -1,8 +1,12 @@
-import { Server as HTTPServer } from "http";
-import jwt from "jsonwebtoken";
-import { Server, type Socket } from "socket.io";
-import { Env } from "../config/env.config";
-import { validateChatParticipant } from "../services/chat.service";
+import { Server as HTTPServer } from 'http';
+import jwt from 'jsonwebtoken';
+import {
+  Server,
+  type Socket,
+} from 'socket.io';
+
+import { Env } from '../config/env.config';
+import { validateChatParticipant } from '../services/chat.service';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -102,6 +106,52 @@ export const initializeSocket = (httpServer: HTTPServer) => {
         });
       }
     });
+    socket.on("call:request", ({ toUserId }) => {
+  const targetSocketId = onlineUsers.get(toUserId);
+
+  if (!targetSocketId) {
+    return;
+  }
+
+  io!.to(targetSocketId).emit("call:incoming", {
+    fromUserId: userId,
+  });
+});
+
+// B đồng ý
+socket.on("call:accept", ({ toUserId }) => {
+  const targetSocketId = onlineUsers.get(toUserId);
+  if (targetSocketId) {
+    io!.to(targetSocketId).emit("call:accepted", { fromUserId: userId });
+  }
+});
+
+// B từ chối
+socket.on("call:reject", ({ toUserId }) => {
+  const targetSocketId = onlineUsers.get(toUserId);
+  if (targetSocketId) {
+    io!.to(targetSocketId).emit("call:rejected", { fromUserId: userId });
+  }
+});
+
+// Trao đổi WebRTC offer/answer/ICE
+socket.on("call:signal", ({ toUserId, data }) => {
+  const targetSocketId = onlineUsers.get(toUserId);
+  if (targetSocketId) {
+    io!.to(targetSocketId).emit("call:signal", {
+      fromUserId: userId,
+      data,
+    });
+  }
+});
+
+// Kết thúc cuộc gọi
+socket.on("call:end", ({ toUserId }) => {
+  const targetSocketId = onlineUsers.get(toUserId);
+  if (targetSocketId) {
+    io!.to(targetSocketId).emit("call:ended", { fromUserId: userId });
+  }
+});
   });
 };
 
